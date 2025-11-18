@@ -1,98 +1,229 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, View, Text, Image, TextInput, Pressable, Modal, FlatList } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+
+const songs = [
+  {
+    id: '1',
+    name: 'Song One',
+    artist: 'Artist A',
+    songImg: 'https://reactnative.dev/img/tiny_logo.png'
+  },
+  {
+    id: '2',
+    name: 'Song Two',
+    artist: 'Artist B',
+    songImg: 'https://reactnative.dev/img/tiny_logo.png'
+  },
+  {
+    id: '3',
+    name: 'Song Three',
+    artist: 'Artist C',
+    songImg: 'https://reactnative.dev/img/tiny_logo.png'
+  }
+]
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [songList, setSongList] = useState(songs);
+  const [newSongName, setNewSongName] = useState('');
+  const [newArtist, setNewArtist] = useState('');
+  const [newSongImg, setNewSongImg] = useState('');
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const addNewSong = () => {
+    const newSong = {
+      id: (songList.length + 1).toString(),
+      name: newSongName,
+      artist: newArtist,
+      songImg: newSongImg,
+    }
+    setSongList([...songList, newSong]);
+    setNewSongName('');
+    setNewArtist('');
+    setNewSongImg('');
+  }
+
+  type Song = {
+    id: string;
+    name: string;
+    artist: string;
+    songImg: string;
+  }
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        style={styles.list}
+        data={songList}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <Pressable
+            style={styles.songItem}
+            onPress={() => {
+              setModalVisible(true);
+              setSelectedSong(item);
+            }}>
+            <Text style={styles.songName}>{item.name}</Text>
+          </Pressable>
+        )}>
+      </FlatList>
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.input}
+          value={newSongName}
+          onChangeText={setNewSongName}
+          placeholder="Song name"
+        />
+        <TextInput
+          style={styles.input}
+          value={newArtist}
+          onChangeText={setNewArtist}
+          placeholder="Artist"
+        />
+        <TextInput
+          style={styles.input}
+          value={newSongImg}
+          onChangeText={setNewSongImg}
+          placeholder="Image URL"
+        />
+      </View>
+      <Pressable
+        style={styles.addButton}
+        onPress={() => addNewSong()}>
+        <Text style={styles.addButtonText}>Add Song</Text>
+      </Pressable>
+      <Modal
+        style={styles.modal}
+        visible={modalVisible}
+        transparent={true}
+        animationType="slide">
+        <Pressable
+          style={styles.modalBackground}
+          onPress={() => setModalVisible(false)}>
+          {selectedSong && (
+            <Pressable
+              style={styles.modalContent}>
+              <Image
+                source={{ uri: selectedSong.songImg }}
+                style={styles.songImage}
+              />
+              <View style={styles.songDetails}>
+                <Text style={styles.songName}>{selectedSong.name}</Text>
+                <Text style={styles.songArtist}>{selectedSong.artist}</Text>
+              </View>
+              <Pressable
+                style={styles.closeButton}
+                onPress={() => setModalVisible(false)}>
+                <Text style={styles.closeButtonText}>Close</Text>
+              </Pressable>
+            </Pressable>
+          )}
+        </Pressable>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: '#fff',
+  },
+  list: {
+    flex: 1,
+    marginVertical: 15,
+    padding: 10,
+    borderRadius: 8,
+    gap: 10,
+  },
+  songItem: {
+    padding: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ccc',
+    backgroundColor: '#f9f9f9',
+    borderRadius: 5,
+    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+    marginBottom: 15,
+  },
+  songName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  inputContainer: {
+    justifyContent: 'center',
+    gap: 10,
+    marginVertical: 15,
+  },
+  input: {
+    height: 40,
+    borderColor: '#ccc',
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+  },
+  addButton: {
+    backgroundColor: '#007bff',
+    padding: 15,
+    borderRadius: 5,
     alignItems: 'center',
-    gap: 8,
+    width: '70%',
+    alignSelf: 'center',
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  addButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  modal: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  modalContent: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    alignSelf: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  songImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 10,
+    marginBottom: 15,
+  },
+  songDetails: {
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  songArtist: {
+    fontSize: 16,
+    color: '#666',
+  },
+  closeButton: {
+    backgroundColor: '#dc3545',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 5,
+  },
+  closeButtonText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+  modalBackground: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  
+
 });
